@@ -256,8 +256,10 @@ function lvTile(k,cnt,L){const s=LV_STATS.find(x=>x.k===k);return `
       <div class="lv-sub">${lvQName(LV_Q)}: ${cnt(s.k,LV_Q)}</div>
       <button class="lv-plus" data-add="${s.k}" aria-label="Add ${s.l}">+</button>
     </div>`}
-/* possessions from our own taps: shots + turnovers + 0.44 x free throws - offensive rebounds */
-const lvPoss=(v,q)=>{const c=k=>v.ev.filter(e=>e.k===k&&(q==null||e.q===q)).length;return c('2m')+c('2x')+c('3m')+c('3x')+c('to')+0.44*(c('fm')+c('fx'))-c('or')};
+/* possessions from our own taps: shots + turnovers + 0.475 x free throws - offensive rebounds (same count as Hudl and the head coach) */
+/* season line to compare against mid-game (from the Hudl data through Nov 24; update as the season goes) */
+const LV_SEASON={ppp:0.85,trips:61,ppg:52.1};
+const lvPoss=(v,q)=>{const c=k=>v.ev.filter(e=>e.k===k&&(q==null||e.q===q)).length;return c('2m')+c('2x')+c('3m')+c('3x')+c('to')+0.475*(c('fm')+c('fx'))-c('or')};
 /* opponent score: typed in from the scoreboard at the end of each quarter (running total) */
 const lvOpp=(v,q)=>{const x=v.osc&&v.osc[q];return x&&x.s!=null?x.s:null};
 function lvScoreCalc(v,qs){
@@ -310,7 +312,7 @@ function lvPaint(){
     ${lvFoulHtml(v)}<button class="lv-undo" id="lvUndo"${v.ev.length?'':' disabled'}>↶ Undo last</button>
   </div>${lvPFChips(v)}
   <div class="lv-pad">
-    ${lvTile('stl',cnt,1)}<div class="lv-shsum"><b>Shooting</b><div class="lv-big">${pts} pts</div><div class="note">FG ${fgm}/${fga}${fga?' ('+Math.round(100*fgm/fga)+'%)':''}</div>${(()=>{const ps=lvPoss(v);return ps>=10?`<div class="note"><b>${Math.round(100*pts/ps)}</b> per 100 poss.</div>`:''})()}</div>${lvTile('to',cnt)}
+    ${lvTile('stl',cnt,1)}<div class="lv-shsum"><b>Shooting</b><div class="lv-big">${pts} pts</div><div class="note">FG ${fgm}/${fga}${fga?' ('+Math.round(100*fgm/fga)+'%)':''}</div>${(()=>{const ps=lvPoss(v),pq=lvPoss(v,LV_Q),qp=v.ev.filter(e=>e.q===LV_Q).reduce((s,e)=>s+(e.k==='2m'?2:e.k==='3m'?3:e.k==='fm'?1:0),0);return ps>=10?`<div class="note"><b>${(pts/ps).toFixed(2)}</b> pts per possession · season ${LV_SEASON.ppp.toFixed(2)}<br>${Math.round(ps)} trips · season avg ${LV_SEASON.trips} a game${pq>=5?`<br>${lvQName(LV_Q)}: <b>${(qp/pq).toFixed(2)}</b> on ${Math.round(pq)} trips`:''}</div>`:ps>0?`<div class="note">${Math.round(ps)} trips · PPP shows at 10</div>`:''})()}</div>${lvTile('to',cnt)}
     ${lvTile('defl',cnt,1)}${lvTile('dive',cnt)}
     ${LV_SHOTS.map(s=>{const a=cnt(s.m)+cnt(s.x),mm=cnt(s.m);return `<button class="lv-sbtn lv-miss" data-add="${s.x}">Miss</button><div class="lv-slbl"><b>${s.l}</b><span>${mm}/${a}${a?' · '+Math.round(100*mm/a)+'%':''}</span><span class="note">${lvQName(LV_Q)}: ${cnt(s.m,LV_Q)}/${cnt(s.m,LV_Q)+cnt(s.x,LV_Q)}</span></div><button class="lv-sbtn lv-make" data-add="${s.m}">Make</button>`}).join('')}
     <button class="lv-sbtn lv-miss lv-or" data-add="oor">Opp OREB</button><div class="lv-slbl"><b>Off. rebounds</b><span>Colts ${cnt('or')} · Opp ${cnt('oor')}</span><span class="note">${lvQName(LV_Q)}: Colts ${cnt('or',LV_Q)} · Opp ${cnt('oor',LV_Q)}</span></div><button class="lv-sbtn lv-make lv-or" data-add="or">Colts OREB</button>
